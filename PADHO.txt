@@ -1,0 +1,2 @@
+Is folder ke andar ki saari files (index.html, bootstrap.json, photos, .nojekyll) GitHub repo ke root me daalein, phir Settings > Pages > Deploy from branch (main, / root).
+Ye static version hai: products dikhte hain, par admin panel aur leads backend me save nahi hote (WhatsApp message jata hai). Admin/leads ke liye Node server (Railway) chahiye.
