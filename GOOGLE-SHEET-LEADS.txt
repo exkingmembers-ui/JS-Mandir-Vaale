@@ -1,0 +1,24 @@
+GitHub Pages par leads Google Sheet me save karne ka free tareeka
+==================================================================
+1. sheets.google.com par ek naya Sheet banayein (naam: Leads).
+2. Menu: Extensions > Apps Script. Wahan jo code hai wo hatakar neeche wala code paste karein.
+3. Upar Deploy > New deployment > type: Web app.
+      Execute as: Me
+      Who has access: Anyone
+   Deploy dabayein, Google permission maange to Allow karein.
+4. Jo "Web app URL" mile (https://script.google.com/macros/s/.../exec) use copy karein.
+5. Apne computer par admin kholein (start-windows.bat) > Settings > "Google Sheet lead link" me paste karke Save karein.
+6. update-website-windows.bat chalayein aur github-pages folder GitHub par dobara daalein.
+Ab jo bhi cart me ya popup me mobile number daalega, wo Sheet me nayi row ban jayegi.
+
+------- Apps Script code (copy karein) -------
+function doPost(e) {
+  var d = JSON.parse(e.postData.contents);
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+  if (sh.getLastRow() === 0) sh.appendRow(['Time','Type','Name','Mobile','Country','City','Pincode','Address','Items','Stage','Source','Size','Wood','Note','Photo']);
+  var items = (d.items || []).map(function (i) { return i.n + ' x' + i.q + (i.o ? ' (' + i.o + ')' : ''); }).join('; ');
+  sh.appendRow([d.at, d.type, d.name || '', d.phoneFull ? '+' + d.phoneFull : (d.phone || ''), d.country || '', d.city || '', d.pin || '', d.address || '', items, d.stage || '', d.src || '', d.size || '', d.wood || '', d.note || '', d.hasPhoto ? 'WhatsApp par aayegi' : '']);
+  return ContentService.createTextOutput('ok');
+}
+-----------------------------------------------
+Note: Photo Sheet me nahi aati (customer ko WhatsApp par photo bhejni hoti hai). Railway wale server par photo bhi admin me aati hai.

@@ -1,0 +1,29 @@
+ONLINE ADMIN (kahin se bhi) - GitHub Pages ke saath, bilkul free
+=================================================================
+Ye kya karta hai: admin.html page par aap login karke products, photos, home page, blog, videos, offers, T&C
+badalte hain. "Save" karte hi badlav seedha aapki GitHub repo me chale jate hain aur 1-2 minute me website update ho jati hai.
+Koi server ya computer chalu rakhne ki zarurat nahi.
+
+Pehli baar setup (sirf ek baar, 5 minute):
+1. github-pages folder ki saari files (index.html, admin.html, bootstrap.json, photos, .nojekyll) apni GitHub repo me daalein.
+   Settings > Pages > Deploy from branch (main, / root).
+2. Token banayein (ye admin ki chaabi hai):
+   GitHub me upar apni photo > Settings > (neeche) Developer settings > Personal access tokens > Fine-grained tokens > Generate new token
+      - Token name: website-admin
+      - Expiration: 90 days ya zyada (khatam hone par naya bana lein)
+      - Repository access: "Only select repositories" > apni website wali repo chunein
+      - Permissions > Repository permissions > Contents: "Read and write"
+      - Generate token > jo github_pat_... milta hai use copy kar lein (wo dobara nahi dikhta).
+3. Apni website ka link kholkar aage /admin.html lagayein, jaise  https://username.github.io/repo/admin.html
+4. Repo (username/repo), branch (main) aur token daalkar Login karein.
+
+Roz ka kaam: login > product/photo/home page badlein > Save. Neeche kone me "Save ho gaya" dikhega, 1-2 minute me website par.
+
+Dhyan rakhein:
+- Token kisi ko na dein. Kisi aur ke computer par kaam karke Logout zaroor karein (Logout token mita deta hai).
+- Token kho jaye ya galat haath me jaye to GitHub me us token ko Delete kar dein aur naya banayein.
+- Do log ek hi samay badlav na karein (aakhri Save jeet jata hai).
+- Admin page koi bhi khol sakta hai, par bina token ke kuch badal nahi sakta.
+- Repo public ho to data.json (products ki list, chhupaye hue products bhi) public dikh sakti hai. Isme koi password nahi hota.
+- Leads: Google Sheet me (GOOGLE-SHEET-LEADS.txt). Customer ki custom photo WhatsApp par aati hai.
+- Is online admin me Leads aur Custom requests wale tab nahi hote (wo Google Sheet/WhatsApp me aate hain).
