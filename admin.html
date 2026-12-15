@@ -54,10 +54,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
       <div><label>Product ka naam</label><input id="fn" maxlength="120"></div>
       <div><label>Category</label><select id="fc"><option value="mandir">Wooden Mandir</option><option value="pooja">Pooja Items</option><option value="decor">Home Decor</option><option value="kitchen">Kitchen &amp; Serving</option><option value="gifts">Gifts &amp; Toys</option><option value="custom">Custom / Made to Order</option></select></div>
       <div><label>Price (₹)</label><input id="fp" type="number" min="1"></div>
-      <div><label>Photo (gallery se chunein)</label><input id="ff" type="file" accept="image/*"></div>
+      <div><label>Photos (ek saath kai chunein)</label><input id="ff" type="file" accept="image/*" multiple></div>
     </div>
     <label>Description</label><textarea id="fd" rows="2" maxlength="300"></textarea>
-    <label>Photo ka link (upload karne par apne aap bhar jata hai)</label><input id="fi" placeholder="/uploads/... ya https://...">
+    <label>Photos (pehli photo main hoti hai; ◀ ▶ se order badlein)</label><div id="pim" class="row" style="margin:6px 0 10px;align-items:flex-start"></div><div class="row"><input class="grow" id="fi" placeholder="Photo ka link (https://...) jodne ke liye"><button class="o s" id="fia" type="button">+ Link jodein</button></div>
     <div class="chk">
       <label><input id="ftr" type="checkbox"> 🔥 Trending slider me dikhayein</label>
       <label><input id="ffe" type="checkbox"> ⭐ Featured (khaas products)</label>
@@ -88,6 +88,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <div class="box"><h3 style="margin-top:0">Home page ka top (hero)</h3>
     <label>Bada heading</label><input id="hh"><label>Chhota text</label><input id="hs">
     <div class="g2"><div><label>Pehla button</label><input id="hb1"></div><div><label>Doosra button (highlight)</label><input id="hb2"></div></div>
+    <div class="g2"><div><label>Banner ki photo (pehli slide, upload)</label><input id="hbf" type="file" accept="image/*"></div><div><label>Banner photo ka link (khali = default photo)</label><input id="hbi" placeholder="/uploads/... ya https://..."></div></div>
   </div>
   <div class="box"><h3 style="margin-top:0">Home page ke sections</h3>
     <p class="sm">Upar se neeche isi order me dikhenge. Trending, Custom aur Featured sections ko on/off ya upar neeche kar sakte hain, aur apne banner ya text section jod sakte hain.</p>
@@ -218,8 +219,10 @@ function cleanProduct(b, data) {
   if (!n) return 'Naam zaroori hai';
   if (!(p > 0)) return 'Price sahi daalein';
   if (CATS.indexOf(b.c) < 0) return 'Category galat hai';
-  if (!imgOk(img, data)) return 'Image link galat hai';
-  var o = {n: n, p: p, d: clip(b.d, 300), c: b.c, img: img, hidden: !!b.hidden, trending: !!b.trending, featured: !!b.featured, noReturn: !!b.noReturn, madeToOrder: !!b.madeToOrder, from: !!b.from};
+  var ims = (Array.isArray(b.imgs) ? b.imgs : (b.img ? [b.img] : [])).map(function (u) { return String(u || '').trim(); }).filter(Boolean).slice(0, 8);
+  for (var k = 0; k < ims.length; k++) if (!imgOk(ims[k], data)) return 'Image link galat hai';
+  img = ims[0] || '';
+  var o = {n: n, p: p, d: clip(b.d, 300), c: b.c, img: img, imgs: ims, hidden: !!b.hidden, trending: !!b.trending, featured: !!b.featured, noReturn: !!b.noReturn, madeToOrder: !!b.madeToOrder, from: !!b.from};
   if (Array.isArray(b.cmp)) o.cmp = b.cmp.slice(0, 5).map(function (q) { return {s: clip(q.s, 30), p: Math.round(Number(q.p)), u: /^https:\/\/[^\s'"()<>]+$/.test(q.u || '') ? q.u : ''}; }).filter(function (q) { return q.s && q.p > 0; });
   if (b.seo && typeof b.seo === 'object') o.seo = {t: clip(b.seo.t, 70), d: clip(b.seo.d, 170), k: clip(b.seo.k, 220)};
   return o;
@@ -300,7 +303,7 @@ function route(db, m, p, b, admin, hk) {
     if (b.home) {
       var h = b.home, hr = h.hero || {};
       s.home = {
-        hero: {title: clip(hr.title, 160), sub: clip(hr.sub, 200), b1: clip(hr.b1, 40), b2: clip(hr.b2, 40)},
+        hero: {title: clip(hr.title, 160), sub: clip(hr.sub, 200), b1: clip(hr.b1, 40), b2: clip(hr.b2, 40), img: imgOk(hr.img, data) ? String(hr.img || '') : ''},
         blocks: (Array.isArray(h.blocks) ? h.blocks : []).slice(0, 20).filter(function (x) { return ['trending', 'featured', 'custom', 'banner', 'text', 'video', 'blog'].indexOf(x.type) > -1; }).map(function (x, k) {
           return {id: clip(x.id, 40) || 'b-' + k, type: x.type, on: !!x.on, title: clip(x.title, 80), text: clip(x.text, 400),
             img: imgOk(x.img, data) ? String(x.img || '') : '', btn: clip(x.btn, 40), link: LNK.test(x.link || '') ? x.link : ''};
@@ -493,25 +496,33 @@ function drawP(){
   [].forEach.call(document.querySelectorAll('[data-e]'),function(b){b.onclick=function(){edit(+b.dataset.e)}});
   [].forEach.call(document.querySelectorAll('[data-d]'),function(b){b.onclick=function(){del(+b.dataset.d)}})}
 $('q').oninput=drawP;
+var PIM=[];
+function drawPim(){$('pim').innerHTML=PIM.length?PIM.map(function(u,i){return '<div style="position:relative;width:88px"><div class="th" style="width:88px;height:88px;background-image:url(\''+esc(IMGU(u))+'\')"></div><div style="display:flex;gap:3px;margin-top:4px"><button type="button" class="o s" data-pl="'+i+'">◀</button><button type="button" class="o s" data-pr="'+i+'">▶</button><button type="button" class="r s" data-px="'+i+'">✕</button></div>'+(i===0?'<span class="tag" style="position:absolute;top:3px;left:3px;background:#fff">Main</span>':'')+'</div>'}).join(''):'<span class="sm">Abhi koi photo nahi. Upar se chunein.</span>';
+  function mv(i,j){if(j<0||j>=PIM.length)return;var t=PIM[i];PIM[i]=PIM[j];PIM[j]=t;drawPim()}
+  [].forEach.call(document.querySelectorAll('[data-pl]'),function(b){b.onclick=function(){mv(+b.dataset.pl,+b.dataset.pl-1)}});
+  [].forEach.call(document.querySelectorAll('[data-pr]'),function(b){b.onclick=function(){mv(+b.dataset.pr,+b.dataset.pr+1)}});
+  [].forEach.call(document.querySelectorAll('[data-px]'),function(b){b.onclick=function(){PIM.splice(+b.dataset.px,1);drawPim()}})}
+$('fia').onclick=function(){var u=$('fi').value.trim();if(!u)return;PIM.push(u);$('fi').value='';drawPim()};
 var CB={ftr:'trending',ffe:'featured',fnr:'noReturn',fmo:'madeToOrder',ffr:'from',fh:'hidden'};
-function reset(){$('fid').value='';['fn','fp','fd','fi','ff','st','sd','sk','c1s','c1p','c1u','c2s','c2p','c2u','c3s','c3p','c3u'].forEach(function(i){$(i).value=''});$('fc').value='mandir';Object.keys(CB).forEach(function(k){$(k).checked=false});$('ft').textContent='Naya product jodein'}
+function reset(){$('fid').value='';['fn','fp','fd','fi','ff','st','sd','sk','c1s','c1p','c1u','c2s','c2p','c2u','c3s','c3p','c3u'].forEach(function(i){$(i).value=''});$('fc').value='mandir';Object.keys(CB).forEach(function(k){$(k).checked=false});$('ft').textContent='Naya product jodein';PIM=[];drawPim()}
 function edit(id){var x=D.products.filter(function(p){return p.id===id})[0];if(!x)return;
-  $('fid').value=x.id;$('fn').value=x.n;$('fc').value=x.c;$('fp').value=x.p;$('fd').value=x.d;$('fi').value=x.img||'';
+  $('fid').value=x.id;$('fn').value=x.n;$('fc').value=x.c;$('fp').value=x.p;$('fd').value=x.d;$('fi').value='';PIM=(x.imgs&&x.imgs.length?x.imgs:(x.img?[x.img]:[])).slice();drawPim();
   Object.keys(CB).forEach(function(k){$(k).checked=!!x[CB[k]]});
   (x.cmp||[]).forEach(function(c,i){if(i<3){$('c'+(i+1)+'s').value=c.s;$('c'+(i+1)+'p').value=c.p;$('c'+(i+1)+'u').value=c.u||''}});var s=x.seo||{};$('st').value=s.t||'';$('sd').value=s.d||'';$('sk').value=s.k||'';
   $('ft').textContent='Edit: '+x.n;[].forEach.call(document.querySelectorAll('#tabs button'),function(b){if(b.dataset.t==='products')b.click()});window.scrollTo(0,0)}
 function del(id){if(!confirm('Ye product hamesha ke liye hata dein?'))return;api('DELETE','/api/products/'+id).then(function(){msg('Product hata diya');load()}).catch(fail)}
 $('fr').onclick=reset;
 $('fs').onclick=function(){
-  var b={n:$('fn').value,c:$('fc').value,p:$('fp').value,d:$('fd').value,img:$('fi').value,seo:{t:$('st').value,d:$('sd').value,k:$('sk').value}},id=$('fid').value;
+  var b={n:$('fn').value,c:$('fc').value,p:$('fp').value,d:$('fd').value,img:(PIM[0]||$('fi').value.trim()),imgs:PIM.concat($('fi').value.trim()?[$('fi').value.trim()]:[]),seo:{t:$('st').value,d:$('sd').value,k:$('sk').value}},id=$('fid').value;
   Object.keys(CB).forEach(function(k){b[CB[k]]=$(k).checked});b.cmp=[1,2,3].map(function(i){return{s:$('c'+i+'s').value,p:$('c'+i+'p').value,u:$('c'+i+'u').value}}).filter(function(c){return c.s&&c.p});
   api(id?'PUT':'POST',id?'/api/products/'+id:'/api/products',b).then(function(){msg(id?'Product update ho gaya':'Product jud gaya');reset();load()}).catch(fail)};
-$('ff').onchange=function(){var f=this.files[0];if(!f)return;upload(f).then(function(u){$('fi').value=u;msg('Photo upload ho gayi, ab Save karein')}).catch(fail)};
+$('ff').onchange=function(){var fs=[].slice.call(this.files),self=this;if(!fs.length)return;msg('Photos upload ho rahi hain…');fs.reduce(function(p,f){return p.then(function(){return upload(f)}).then(function(u){PIM.push(u);drawPim()})},Promise.resolve()).then(function(){self.value='';msg('Photos upload ho gayi, ab Save karein')}).catch(fail)};
+drawPim();
 
 /* ---------- home page ---------- */
 var BN={trending:'🔥 Trending slider',featured:'⭐ Featured products',custom:'✨ Custom order (highlight)',video:'🎬 Videos',blog:'📰 Blog articles',banner:'🖼️ Banner',text:'📝 Text'};
 function drawHome(){
-  var h=D.cfg.home.hero;$('hh').value=h.title;$('hs').value=h.sub;$('hb1').value=h.b1;$('hb2').value=h.b2;
+  var h=D.cfg.home.hero;$('hh').value=h.title;$('hs').value=h.sub;$('hb1').value=h.b1;$('hb2').value=h.b2;$('hbi').value=h.img||'';
   $('blocks').innerHTML=HB.map(function(b,i){
     var ex=(b.type==='banner'||b.type==='text')?'<label>Text</label><textarea data-f="text" data-i="'+i+'" rows="2">'+esc(b.text)+'</textarea>'+(b.type==='banner'?'<div class="row"><div class="grow"><label>Photo (upload)</label><input type="file" accept="image/*" data-up="'+i+'"></div><div class="grow"><label>Photo link</label><input data-f="img" data-i="'+i+'" value="'+esc(b.img)+'"></div></div><div class="row"><div class="grow"><label>Button ka text</label><input data-f="btn" data-i="'+i+'" value="'+esc(b.btn)+'"></div><div class="grow"><label>Button link (#custom, #shipping ya https://…)</label><input data-f="link" data-i="'+i+'" value="'+esc(b.link)+'"></div></div>':''):'';
     return '<div class="blk"><div class="row"><label style="color:#2b1d12"><input type="checkbox" style="width:auto;margin:0 6px 0 0" data-f="on" data-i="'+i+'"'+(b.on?' checked':'')+'>'+BN[b.type]+'</label><span class="grow"></span><button class="o s" data-mv="-1" data-i="'+i+'">↑</button><button class="o s" data-mv="1" data-i="'+i+'">↓</button>'+((b.type==='banner'||b.type==='text')?'<button class="r s" data-rm="'+i+'">Hatayein</button>':'')+'</div><label>Section ka heading</label><input data-f="title" data-i="'+i+'" value="'+esc(b.title)+'">'+ex+'</div>'}).join('');
@@ -519,9 +530,10 @@ function drawHome(){
   [].forEach.call(document.querySelectorAll('#blocks [data-mv]'),function(e){e.onclick=function(){var i=+e.dataset.i,j=i+ +e.dataset.mv;if(j<0||j>=HB.length)return;var t=HB[i];HB[i]=HB[j];HB[j]=t;drawHome()}});
   [].forEach.call(document.querySelectorAll('#blocks [data-rm]'),function(e){e.onclick=function(){HB.splice(+e.dataset.rm,1);drawHome()}});
   [].forEach.call(document.querySelectorAll('#blocks [data-up]'),function(e){e.onchange=function(){var f=this.files[0],i=+e.dataset.up;if(f)upload(f).then(function(u){HB[i].img=u;drawHome();msg('Photo upload ho gayi, Home page save karein')}).catch(fail)}})}
+$('hbf').onchange=function(){var f=this.files[0];if(f)upload(f).then(function(u){$('hbi').value=u;msg('Banner photo upload ho gayi, Home page save karein')}).catch(fail)};
 $('addb').onclick=function(){HB.push({id:'b-'+Date.now(),type:'banner',on:true,title:'Naya banner',text:'',img:'',btn:'',link:''});drawHome()};
 $('addt').onclick=function(){HB.push({id:'b-'+Date.now(),type:'text',on:true,title:'Naya section',text:'',img:'',btn:'',link:''});drawHome()};
-$('sh').onclick=function(){api('PUT','/api/settings',{home:{hero:{title:$('hh').value,sub:$('hs').value,b1:$('hb1').value,b2:$('hb2').value},blocks:HB}}).then(function(){msg('Home page save ho gaya');load()}).catch(fail)};
+$('sh').onclick=function(){api('PUT','/api/settings',{home:{hero:{title:$('hh').value,sub:$('hs').value,b1:$('hb1').value,b2:$('hb2').value,img:$('hbi').value.trim()},blocks:HB}}).then(function(){msg('Home page save ho gaya');load()}).catch(fail)};
 
 /* ---------- videos & blog ---------- */
 function drawMedia(){
